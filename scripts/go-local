@@ -1,0 +1,6 @@
+#!/bin/sh
+
+: "${GOCACHE:=$(pwd)/.cache/go-build}"
+: "${GOMODCACHE:=$(pwd)/.cache/go-mod}"
+export GOCACHE GOMODCACHE
+exec go "$@"

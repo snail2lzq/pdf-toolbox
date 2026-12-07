@@ -1,0 +1,25 @@
+#!/bin/sh
+
+set -eu
+
+PROJECT_DIR="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+APP_BUNDLE="$PROJECT_DIR/build/bin/PDF 工作台.app"
+
+cd "$PROJECT_DIR"
+command -v wails >/dev/null 2>&1 || {
+  echo "未找到 Wails CLI，请先运行: go install github.com/wailsapp/wails/v2/cmd/wails@latest"
+  exit 1
+}
+
+wails generate module -compiler ./scripts/go-local
+(cd frontend && npm install --no-audit --no-fund && npm run build)
+./scripts/go-local test ./...
+./scripts/go-local build -buildvcs=false -tags desktop,wv2runtime.download,production -ldflags "-w -s" -o build/bin/pdf-toolbox
+
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+cp build/bin/pdf-toolbox "$APP_BUNDLE/Contents/MacOS/pdf-toolbox"
+cp build/darwin/Info.release.plist "$APP_BUNDLE/Contents/Info.plist"
+codesign --force --deep --sign - "$APP_BUNDLE"
+codesign --verify --deep --strict "$APP_BUNDLE"
+
+echo "构建完成: $APP_BUNDLE"
